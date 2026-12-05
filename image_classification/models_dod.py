@@ -171,9 +171,9 @@ class VisionTransformerDOD(nn.Module):
                  embed_dim=768, depth=12, num_heads=12, mlp_ratio=4., qkv_bias=True,
                  drop_rate=0., attn_drop_rate=0., drop_path_rate=0.,
                  embed_layer=PatchEmbed, norm_layer=None, act_layer=None,
-                 weight_init='', kernel_ratio=0.25):
+                 weight_init='', core_ratio=0.25):
         super().__init__()
-        self.kernel_ratio = kernel_ratio   # core ratio r = k / head_dim
+        self.core_ratio = core_ratio   # core ratio r = k / head_dim
         self.num_heads = num_heads
         self.num_classes = num_classes
         self.num_features = self.embed_dim = embed_dim
@@ -223,7 +223,7 @@ class VisionTransformerDOD(nn.Module):
             head_dim = self.embed_dim // self.num_heads
             # k core dimensions are always kept; the truncation point is
             # uniform over {k, k+1, ..., head_dim}.
-            prefix_len = max(1, int(round(head_dim * self.kernel_ratio * progress)))
+            prefix_len = max(1, int(round(head_dim * self.core_ratio * progress)))
             leaf_len = head_dim - prefix_len
             if leaf_len > 0:
                 sampled_idx = torch.multinomial(
@@ -296,8 +296,8 @@ def vit_base_dod(pretrained=True, **kwargs):
     return model
 
 
-def create_model(model, pretrained, num_classes, kernel_ratio=0.25):
-    kw = dict(num_classes=num_classes, kernel_ratio=kernel_ratio)
+def create_model(model, pretrained, num_classes, core_ratio=0.25):
+    kw = dict(num_classes=num_classes, core_ratio=core_ratio)
     if 'vit_base' in model:
         return vit_base_dod(pretrained=pretrained, **kw)
     if 'vit_small' in model:

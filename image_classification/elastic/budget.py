@@ -70,7 +70,7 @@ def get_args_parser():
     p.add_argument("--fjord-p", default="0.2,0.4,0.6,0.8,1.0")
     p.add_argument("--prog-frac", default=50.0 / 300.0, type=float,
                    help="OFA progressive-shrinking fraction of total training")
-    p.add_argument("--kernel-ratio", default=0.25, type=float,
+    p.add_argument("--core-ratio", default=0.25, type=float,
                    help="DOD core ratio")
     return p
 
@@ -180,7 +180,7 @@ def measure_dod_method(args, model, device):
     x = torch.randn(args.batch_size, 3, 224, 224, device=device)
     y = torch.randint(0, 1000, (args.batch_size,), device=device)
     head_dim = model.embed_dim // model.num_heads
-    lo = max(1, int(round(head_dim * args.kernel_ratio)))
+    lo = max(1, int(round(head_dim * args.core_ratio)))
     # DOD samples h uniformly from [lo, head_dim]; FLOPs are linear in h, so
     # enumerating every integer width gives the exact expected step cost.
     hs = list(range(lo, head_dim + 1))
@@ -210,7 +210,7 @@ def main(args):
 
     if "dod" in methods:
         dod_model = create_dod_model(args.model, pretrained=False, num_classes=1000,
-                                     kernel_ratio=args.kernel_ratio).to(device).train()
+                                     core_ratio=args.core_ratio).to(device).train()
         flops["dod"] = measure_dod_method(args, dod_model, device)
         print(f"{'dod':10s} {flops['dod'] / 1e9:10.3f} GFLOPs/step", flush=True)
         del dod_model
@@ -244,7 +244,7 @@ def main(args):
             "num_sample": args.num_sample,
             "matformer_scales": args.matformer_scales,
             "fjord_p": args.fjord_p,
-            "kernel_ratio": args.kernel_ratio,
+            "core_ratio": args.core_ratio,
         },
         "methods": results,
         "note": ("epochs equalise total forward+backward FLOPs against "
