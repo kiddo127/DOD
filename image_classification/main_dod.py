@@ -135,7 +135,7 @@ def main(args):
     if args.resume:
         checkpoint = torch.load(args.resume, map_location='cpu', weights_only=False)
         model_without_ddp.load_state_dict(checkpoint['model'])
-        max_accuracy = checkpoint['max_accuracy']
+        max_accuracy = checkpoint.get('max_accuracy', 0.0)
         if not args.eval and 'optimizer' in checkpoint and 'lr_scheduler' in checkpoint \
                 and 'epoch' in checkpoint:
             args.start_epoch = checkpoint['epoch'] + 1
