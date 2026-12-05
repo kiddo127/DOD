@@ -40,7 +40,7 @@ from samplers import RASampler
 def get_args_parser():
     parser = argparse.ArgumentParser('DOD training and evaluation', add_help=False,
                                      parents=[get_common_args_parser()])
-    parser.add_argument('--kernel_ratio', type=float, default=0.25,
+    parser.add_argument('--core-ratio', type=float, default=0.25,
                         help='core ratio r = k / head_dim; minimum retained fraction '
                              'of each attention head and MLP width')
     parser.add_argument('--pretrained', action='store_true',
@@ -97,7 +97,7 @@ def main(args):
 
     print(f"Creating model: {args.model}")
     model = create_model(args.model, pretrained=args.pretrained,
-                         num_classes=args.nb_classes, kernel_ratio=args.kernel_ratio)
+                         num_classes=args.nb_classes, core_ratio=args.core_ratio)
 
     model_ema = None
     if args.model_ema:

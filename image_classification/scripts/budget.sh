@@ -21,5 +21,5 @@ OUT=${OUT:-budget_plan.json}
     --base-epochs "$BASE_EPOCHS" \
     --iters 128 \
     --epoch-samples 16 \
-    --kernel-ratio 0.25 \
+    --core-ratio 0.25 \
     --json "$OUT"

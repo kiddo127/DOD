@@ -79,7 +79,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--ckpt", required=True)
     p.add_argument("--model", default="vit_base", choices=["vit_base", "vit_small", "vit_tiny"])
-    p.add_argument("--kernel-ratio", type=float, default=0.25,
+    p.add_argument("--core-ratio", type=float, default=0.25,
                    help="core ratio used during training")
     p.add_argument("--data-path", default="", help="ImageNet root with val/")
     p.add_argument("--out", default="dod_subnets.json")
@@ -88,7 +88,7 @@ def main():
     p.add_argument("--device", default="cuda")
     p.add_argument("--hs", default="",
                    help="comma-separated per-head widths; empty = all integer widths "
-                        "from kernel_ratio*head_dim to head_dim")
+                        "from core_ratio*head_dim to head_dim")
     p.add_argument("--input-size", default=224, type=int)
     p.add_argument("--eval-crop-ratio", default=0.875, type=float)
     args = p.parse_args()
@@ -96,7 +96,7 @@ def main():
     device = torch.device(args.device)
     ck = torch.load(args.ckpt, map_location="cpu", weights_only=False)
     model = create_model(args.model, pretrained=False, num_classes=1000,
-                         kernel_ratio=args.kernel_ratio)
+                         core_ratio=args.core_ratio)
     model.load_state_dict(ck["model"])
     model.to(device)
     model.train()
@@ -117,7 +117,7 @@ def main():
     if args.hs:
         hs = [int(x) for x in args.hs.split(",")]
     else:
-        lo = max(1, int(round(head_dim * args.kernel_ratio)))
+        lo = max(1, int(round(head_dim * args.core_ratio)))
         hs = list(range(lo, head_dim + 1))
 
     full_macs = measure_macs(model, head_dim, device)

@@ -96,18 +96,18 @@ RTX 5090 with batch size 256 (5,004 steps per epoch):
 
 | Method | Epochs | Time / step | GPU hours | Peak memory |
 |---|---:|---:|---:|---:|
-| Full-width DeiT-B (reference) | 300 | 0.309 s | 128.8 | 18.7 GiB |
-| DOD (core ratio 1/4) | 477 | 0.191 s | 126.4 | 18.4 GiB |
 | SNN | 158 | 0.566 s | 124.3 | 18.1 GiB |
 | US-Net | 149 | 0.589 s | 122.0 | 18.3 GiB |
-| OFA | 121 | 0.718 s | 119.8 | 18.5 GiB |
-| MatFormer | 431 | 0.240 s | 117.4 | 18.0 GiB |
-| Fjord | 419 | 0.240 s | 140.0 | 18.0 GiB |
+| OFA | 120 | 0.718 s | 119.8 | 18.5 GiB |
+| Fjord | 419 | 0.240 s | 140.0 | 19.0 GiB |
+| MatFormer | 431 | 0.201 s | 120.4 | 18.7 GiB |
+| **DOD (core ratio 1/4)** | **477** | **0.191 s** | **126.4** | **18.7 GiB** |
 
 Epoch counts for the five baselines are the budgets used in the paper
 (Table VIII). The DOD row is the core-ratio-1/4 budget recomputed from its
 measured per-step FLOPs (132.0 GFLOPs, 62.8% of full width); its time and GPU
 hours are measured directly with the released code on an RTX 5090 (batch 256).
+The reference budget itself is a full-width DeiT-B trained for 300 epochs.
 
 `scripts/budget.sh` re-measures per-step FLOPs on your own hardware and derives
 the epoch counts above (within rounding).
@@ -123,7 +123,7 @@ the subnets sampled per step and the auxiliary losses.
 
 | Method | What is trained | Main flags |
 |---|---|---|
-| **DOD** | one ordered-prefix width sampled uniformly per forward | `--kernel_ratio` |
+| **DOD** | one ordered-prefix width sampled uniformly per forward | `--core-ratio` |
 | **SNN** | a fixed set of global widths every step | `--widths` |
 | **US-Net** | sandwich: max + min + random widths, in-place distillation | `--w-min --num-sample` |
 | **OFA** | progressive shrinking, per-layer elastic widths, KD | `--w-min --prog-epochs` |
