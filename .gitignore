@@ -1,0 +1,11 @@
+# weights / datasets / run outputs
+*.pt
+*.pth
+*.safetensors
+*.bin
+data/
+outs/
+work_dirs/
+logs/
+__pycache__/
+*.pyc
