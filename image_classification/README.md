@@ -10,9 +10,6 @@ contiguous truncation is sampled uniformly at every forward pass, so one trained
 model yields a family of subnetworks that span a wide range of parameter and
 compute budgets without fine-tuning.
 
-Paper: *Dimension-Ordered Dropout: Shaping Knowledge Density for Scalable Vision
-Transformers*. Code: https://github.com/kiddo127/DOD
-
 ## Pretrained checkpoints
 
 We provide the DOD models trained with core ratio **1/4** for DeiT-Base,
@@ -103,8 +100,7 @@ RTX 5090 with batch size 256 (5,004 steps per epoch):
 | MatFormer | 431 | 0.201 s | 120.4 | 18.7 GiB |
 | **DOD (core ratio 1/4)** | **477** | **0.191 s** | **126.4** | **18.7 GiB** |
 
-Epoch counts for the five baselines are the budgets used in the paper
-(Table VIII). The DOD row is the core-ratio-1/4 budget recomputed from its
+The DOD row is the core-ratio-1/4 budget recomputed from its
 measured per-step FLOPs (132.0 GFLOPs, 62.8% of full width); its time and GPU
 hours are measured directly with the released code on an RTX 5090 (batch 256).
 The reference budget itself is a full-width DeiT-B trained for 300 epochs.
@@ -172,16 +168,6 @@ CKPT=output/snn_vit_base/best_checkpoint.pth METHOD=snn \
 DATA=/path/to/imagenet bash scripts/eval_elastic.sh
 ```
 
-## Citation
-
-```bibtex
-@article{li2026dod,
-  title  = {Dimension-Ordered Dropout: Shaping Knowledge Density for
-            Scalable Vision Transformers},
-  author = {Li, Longhua and Cao, Jiaxuan and Qi, Lei and Geng, Xin and Tian, Qi},
-  year   = {2026}
-}
-```
 
 ## Acknowledgement
 
