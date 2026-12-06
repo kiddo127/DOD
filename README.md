@@ -12,3 +12,7 @@ This repository applies DOD to four settings and compares it with five elastic-w
 | [segmentation](segmentation/) | semantic segmentation | Swin-T + UPerNet, ADE20K |
 
 
+Unified default recipe (the three downstream settings): core ratio `r=1/8`,
+no full-width anchor, and an order-only dimension sort applied before training
+(on by default; function-preserving at full width, and not part of DOD itself —
+disable with the corresponding `--no-*` flag / by clearing `load_from`).

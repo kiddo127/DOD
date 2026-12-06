@@ -31,8 +31,8 @@ def parse_args():
     p.add_argument("--task", required=True, choices=list(TASKS))
     p.add_argument("--method", choices=["baseline", "dod", *ELASTIC_METHODS], default="dod")
     p.add_argument("--model", default="roberta-base")
-    p.add_argument("--kernel-ratio", type=float, default=0.25,
-                   help="DOD core fraction: per-head width is uniform in [round(head_dim*k), head_dim]")
+    p.add_argument("--kernel-ratio", type=float, default=0.125,
+                   help="DOD core ratio: per-head width is uniform in [round(head_dim*r), head_dim]")
     p.add_argument("--epochs", type=int, default=10)
     p.add_argument("--lr", type=float, default=1e-5)
     p.add_argument("--weight-decay", type=float, default=0.01)
@@ -62,10 +62,12 @@ def parse_args():
     p.add_argument("--kd-ratio", type=float, default=1.0)
     p.add_argument("--kd-lambda", type=float, default=0.5)
     p.add_argument("--kd-t", type=float, default=4.0)
-    p.add_argument("--nested-init", nargs="?", const="auto", default=None,
-                   help="use the nested-prefix initialization: 'auto' reads "
-                        "outs/nested_init/<task>/init, or pass a checkpoint directory")
-    p.add_argument("--full-anchor-every", type=int, default=4,
+    p.add_argument("--nested-init", nargs="?", const="auto", default="auto",
+                   help="order-only (sorted) initialization; default 'auto' reads "
+                        "outs/order_init/<task>/init, or pass a checkpoint directory")
+    p.add_argument("--no-nested-init", action="store_true",
+                   help="disable the default order-only initialization")
+    p.add_argument("--full-anchor-every", type=int, default=0,
                    help="DOD: use the full-width subnet every K steps (0 = never)")
     p.add_argument("--resume", default=None,
                    help="continue training from a checkpoint directory: loads its weights and "
@@ -112,8 +114,8 @@ def main():
         model = build_plain_model(args.model, num_labels=spec.num_labels)
 
     init_dir = None
-    if args.nested_init is not None:
-        init_dir = (os.path.join("outs", "nested_init", args.task, "init")
+    if not args.no_nested_init and args.nested_init is not None:
+        init_dir = (os.path.join("outs", "order_init", args.task, "init")
                     if args.nested_init == "auto" else args.nested_init)
     if init_dir:
         from dod.model import permute_state_dict
