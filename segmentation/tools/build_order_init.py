@@ -5,8 +5,8 @@ UPerNet decoder channels are reordered by activation variance; the full-width
 function is unchanged.  The resulting checkpoint is what the ``configs/elastic``
 runs load via ``load_from``.
 
-    python tools/build_dod_init.py --config configs/elastic/dod.py \
-        --out pretrain/dod_sort_init.pth --crops 96 --heldout 16
+    python tools/build_order_init.py --config configs/elastic/dod.py \
+        --out pretrain/order_init.pth --crops 96 --heldout 16
 """
 import argparse
 import json
@@ -25,7 +25,7 @@ import mmseg  # noqa: F401,E402
 from mmengine.config import Config  # noqa: E402
 from mmengine.registry import init_default_scope  # noqa: E402
 
-from elastic.dod_init import InitConfig, SwinDODInit  # noqa: E402
+from elastic.order_init import InitConfig, SwinOrderInit  # noqa: E402
 
 MEAN = torch.tensor([123.675, 116.28, 103.53]).view(3, 1, 1)
 STD = torch.tensor([58.395, 57.12, 57.375]).view(3, 1, 1)
@@ -60,7 +60,7 @@ def to_batches(crops, bs):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--config', default='configs/elastic/dod.py')
-    parser.add_argument('--out', default='pretrain/dod_sort_init.pth')
+    parser.add_argument('--out', default='pretrain/order_init.pth')
     parser.add_argument('--crops', type=int, default=96)
     parser.add_argument('--heldout', type=int, default=16)
     parser.add_argument('--batch-size', type=int, default=2)
@@ -94,7 +94,7 @@ def main():
         do_attn=not args.no_attn, do_mlp=not args.no_mlp,
         do_decoder=not args.no_decoder, do_dec_rank=not args.no_dec_rank,
         batch_size=args.batch_size, device=args.device)
-    init = SwinDODInit(model, icfg)
+    init = SwinOrderInit(model, icfg)
     model, log = init.run(calib, heldout)
 
     os.makedirs(os.path.dirname(args.out) or '.', exist_ok=True)

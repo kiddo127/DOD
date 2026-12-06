@@ -108,8 +108,7 @@ def method_cost(model, ecfg, max_iters, size=(512, 512), draws=16):
     iteration count relative to a baseline iteration.
 
     Uses the *sampling distribution* of each method instead of a small probe
-    set: probing ``it = k * max_iters / draws`` aliases with DOD's
-    full-anchor period (every K iterations) and can miss narrow subnets.
+    set: probing ``it = k * max_iters / draws`` can miss narrow subnets.
     """
     from .context import SubnetConfig
     from .subnets import (dod_subnet, fjord_config, parse_float_list,

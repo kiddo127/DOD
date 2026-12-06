@@ -252,14 +252,14 @@ def test_dod(device):
     set_subnet(full_config())
 
 
-def test_dod_init_rank_exact(device):
-    from elastic.dod_init import InitConfig, SwinDODInit
+def test_order_init_rank_exact(device):
+    from elastic.order_init import InitConfig, SwinOrderInit
 
     model = _build(device)
     torch.manual_seed(0)
     calib = [torch.randn(2, 3, 512, 512, device=device) for _ in range(2)]
     heldout = [torch.randn(1, 3, 512, 512, device=device) for _ in range(1)]
-    init = SwinDODInit(model, InitConfig(device=str(device)))
+    init = SwinOrderInit(model, InitConfig(device=str(device)))
     before = init.drift(heldout)
     init.rank(calib)
     after = init.drift(heldout)
@@ -276,7 +276,7 @@ def test_decoder_nesting(device):
     from elastic import apply_elastic, full_config, set_subnet
     from elastic.profile import active_params
     from elastic.subnets import dod_subnet, matformer_configs, ofa_configs
-    from elastic.dod_init import InitConfig, SwinDODInit
+    from elastic.order_init import InitConfig, SwinOrderInit
 
     ecfg = dict(method='dod', kernel_ratio=0.125, head_dim=32,
                 dod_decoder=True, seed=42)
@@ -308,7 +308,7 @@ def test_decoder_nesting(device):
 
     # decoder rank must preserve the full-width function exactly
     base = _build(device)
-    init = SwinDODInit(base, InitConfig(device=str(device)))
+    init = SwinOrderInit(base, InitConfig(device=str(device)))
     xt = torch.randn(1, 3, 512, 512, device=device)
     with torch.no_grad():
         ft = init.teacher.backbone(xt)
@@ -336,7 +336,7 @@ def main():
     test_checkpoint_roundtrip(device)
     test_eval_grids(device)
     test_dod(device)
-    test_dod_init_rank_exact(device)
+    test_order_init_rank_exact(device)
     test_decoder_nesting(device)
     print('ALL TESTS PASSED')
 

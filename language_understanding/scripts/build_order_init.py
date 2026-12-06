@@ -1,10 +1,12 @@
-"""Build a densely nested (every-prefix) reconstruction of pretrained RoBERTa.
+"""Build the order-only (variance-sorted) initialization for DOD-RoBERTa.
 
-Writes a plain HF-format checkpoint whose encoder weights are re-ordered and
-re-fitted so that every prefix width (per-head dim in [attn_min, 64], FFN hidden
-in [mlp_min, 3072]) approximates the original full-width function.
+Re-orders the pretrained encoder so leading dimensions carry the most signal
+(MLP hidden units by activation variance; attention QK / VO channels per head
+by activation variance).  Only paired permutations are applied, so the
+full-width model is unchanged; the produced checkpoint is what
+``train_glue.py --order-init auto`` loads from ``outs/order_init/<task>/init``.
 
-Run: python scripts/build_nested_init.py --task stsb --out-dir outs/nested_init/stsb/init
+Run: python scripts/build_order_init.py --task stsb --out-dir outs/order_init/stsb/init
 """
 
 import argparse
@@ -26,7 +28,7 @@ import torch
 from transformers import AutoTokenizer
 
 from dod.data import TASKS, build_datasets
-from dod.nested_init import NestedInitConfig, RobertaNestedInit
+from dod.order_init import OrderInitConfig, RobertaOrderInit
 
 
 def parse_args():
@@ -39,23 +41,13 @@ def parse_args():
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--max-len", type=int, default=128)
     p.add_argument("--val-ratio", type=float, default=0.1)
-    p.add_argument("--attn-min", type=int, default=8)
-    p.add_argument("--mlp-min", type=int, default=384)
-    p.add_argument("--full-weight", type=float, default=0.4)
-    p.add_argument("--ridge-rel", type=float, default=1e-4)
-    p.add_argument("--cg-iters", type=int, default=40)
-    p.add_argument("--cg-tol", type=float, default=1e-5)
     p.add_argument("--score", choices=["var", "mean_abs"], default="var")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--device", default="cuda")
     p.add_argument("--dtype", choices=["float32", "float64"], default="float32")
     p.add_argument("--threads", type=int, default=8)
-    p.add_argument("--no-reconstruct", action="store_true",
-                   help="ablation: only rank (MLP permutation, attention PCA), no refit")
-    p.add_argument("--order-only", action="store_true",
-                   help="only rank (paired permutations of QK / VO / MLP), no re-basis or refit")
-    p.add_argument("--no-attn", action="store_true", help="ablation: skip the attention pair init")
-    p.add_argument("--no-mlp", action="store_true", help="ablation: skip the MLP init")
+    p.add_argument("--no-attn", action="store_true", help="skip the attention permutations")
+    p.add_argument("--no-mlp", action="store_true", help="skip the MLP permutation")
     return p.parse_args()
 
 
@@ -84,7 +76,7 @@ def main():
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
 
-    out_dir = args.out_dir or os.path.join("outs", "nested_init", args.task, "init")
+    out_dir = args.out_dir or os.path.join("outs", "order_init", args.task, "init")
     tokenizer = AutoTokenizer.from_pretrained(args.model, local_files_only=True)
     train_ds, _dev, _test, spec = build_datasets(
         args.task, tokenizer, max_len=args.max_len, val_ratio=args.val_ratio)
@@ -101,13 +93,12 @@ def main():
     print(f"[{args.task}] calib {n_calib} examples / {len(calib)} batches, "
           f"heldout {n_held}; labels are NOT used", flush=True)
 
-    cfg = NestedInitConfig(
-        attn_min=args.attn_min, mlp_min=args.mlp_min, full_weight=args.full_weight,
-        ridge_rel=args.ridge_rel, cg_iters=args.cg_iters, cg_tol=args.cg_tol, score=args.score,
-        calib_size=n_calib, heldout_size=n_held, batch_size=args.batch_size,
-        max_len=args.max_len, seed=args.seed, device=args.device, dtype=args.dtype,
-        do_attn=not args.no_attn, do_mlp=not args.no_mlp, rank_only=args.order_only)
-    init = RobertaNestedInit(args.model, num_labels=spec.num_labels, cfg=cfg)
+    cfg = OrderInitConfig(
+        score=args.score, calib_size=n_calib, heldout_size=n_held,
+        batch_size=args.batch_size, max_len=args.max_len, seed=args.seed,
+        device=args.device, dtype=args.dtype,
+        do_attn=not args.no_attn, do_mlp=not args.no_mlp)
+    init = RobertaOrderInit(args.model, num_labels=spec.num_labels, cfg=cfg)
     init.set_calibration(calib)
     init.set_heldout(held)
 

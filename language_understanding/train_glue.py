@@ -62,13 +62,9 @@ def parse_args():
     p.add_argument("--kd-ratio", type=float, default=1.0)
     p.add_argument("--kd-lambda", type=float, default=0.5)
     p.add_argument("--kd-t", type=float, default=4.0)
-    p.add_argument("--nested-init", nargs="?", const="auto", default="auto",
-                   help="order-only (sorted) initialization; default 'auto' reads "
+    p.add_argument("--order-init", nargs="?", const="auto", default="auto",
+                   help="order-only variance-sorted initialization; default 'auto' reads "
                         "outs/order_init/<task>/init, or pass a checkpoint directory")
-    p.add_argument("--no-nested-init", action="store_true",
-                   help="disable the default order-only initialization")
-    p.add_argument("--full-anchor-every", type=int, default=0,
-                   help="DOD: use the full-width subnet every K steps (0 = never)")
     p.add_argument("--resume", default=None,
                    help="continue training from a checkpoint directory: loads its weights and "
                         "seeds the best-score tracker with its dev score; a fresh optimizer and "
@@ -114,9 +110,9 @@ def main():
         model = build_plain_model(args.model, num_labels=spec.num_labels)
 
     init_dir = None
-    if not args.no_nested_init and args.nested_init is not None:
+    if args.order_init is not None:
         init_dir = (os.path.join("outs", "order_init", args.task, "init")
-                    if args.nested_init == "auto" else args.nested_init)
+                    if args.order_init == "auto" else args.order_init)
     if init_dir:
         from dod.model import permute_state_dict
 
@@ -133,7 +129,7 @@ def main():
     resume_epoch = 0
     if args.resume:
         if init_dir:
-            raise SystemExit("--resume and --nested-init are mutually exclusive")
+            raise SystemExit("--resume and --order-init are mutually exclusive")
         from dod.model import permute_state_dict
 
         sd = torch.load(os.path.join(args.resume, WEIGHTS), map_location="cpu")
@@ -199,16 +195,9 @@ def main():
             )
             full_width(model)
         else:
-            anchor_fn = None
-            if args.method == "dod" and args.full_anchor_every > 0:
-                every = args.full_anchor_every
-
-                def anchor_fn(s, _every=every):
-                    model.dod_state.force_full = s % _every == 0
             stats = train_epoch(
                 model, train_loader, optimizer, scheduler, device,
                 bf16=args.bf16, max_batches=args.max_train_batches,
-                anchor_fn=anchor_fn, step_offset=epoch * len(train_loader),
             )
         dev = evaluate(model, dev_loader, spec.metric, device, bf16=args.bf16, max_batches=args.max_eval_batches)
         score = dev["averaged_scores"]
@@ -243,11 +232,10 @@ def main():
         "task": args.task,
         "method": args.method,
         "model": args.model,
-        "nested_init": init_dir,
+        "order_init": init_dir,
         "resume": args.resume,
         "kernel_ratio": args.kernel_ratio if args.method == "dod" else None,
         "elastic_args": elastic_meta or None,
-        "full_anchor_every": args.full_anchor_every if args.method == "dod" else None,
         "pad": args.pad,
         "bf16": args.bf16,
         "attn_impl": args.attn_impl,

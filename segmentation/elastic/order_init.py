@@ -1,20 +1,17 @@
-"""Variance-sorted prefix initialization for DOD-Swin.
+"""Order init: order-only (variance-sorted) prefix initialization for DOD-Swin.
 
-Order-only stage (same idea as ``DOD/roberta-dod/dod/nested_init.py`` and the
-CLIP ``scripts/sort_clip_dims.py``): every permutation reorders paired
-dimensions by their activation variance, so the *full-width* function is
-unchanged exactly while the low rank of the representation is packed into the
-first prefixes.
+Paired permutations reorder dimensions by their activation variance, so the
+full-width function is unchanged while the low rank of the representation is
+packed into the first prefixes.
 
   * MLP: hidden units sorted by post-GELU activation variance.
   * Attention: per-head QK channels sorted by var(q) + var(k); V/O channels
-    sorted by var(context = A V) (a permutation of the channel basis).
+    sorted by var(context = A V).
   * UPerNet decoder: shared 512/256-channel spaces sorted by activation
     variance of ``conv_seg`` input.
 
-Nothing is re-fit; the released ``pretrain/dod_sort_init.pth`` is this
-order-only checkpoint (``tools/build_dod_init.py``), function-preserving at
-full width (measured NMSE ≈1e-7, full-width logit diff 0).
+The checkpoint ``pretrain/order_init.pth`` is built by
+``tools/build_order_init.py``; it is function-preserving at full width.
 """
 import copy
 import json
@@ -45,7 +42,7 @@ def perm_basis(C):
                         perm.unsqueeze(1).expand(-1, D, -1))
 
 
-class SwinDODInit:
+class SwinOrderInit:
     """Order-only variance sort for a built mmseg Swin-T + UPerNet model."""
 
     def __init__(self, model, cfg: InitConfig = None):

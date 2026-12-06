@@ -48,15 +48,13 @@ def task_loss(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
 
 
 def train_epoch(model, loader, optimizer, scheduler, device, max_norm=1.0, bf16=False,
-                max_batches=None, anchor_fn=None, step_offset=0):
+                max_batches=None):
     model.train()
     total_loss, n_batches = 0.0, 0
     start = time.time()
     for i, batch in enumerate(loader):
         if max_batches is not None and i >= max_batches:
             break
-        if anchor_fn is not None and hasattr(model, "dod_state"):
-            anchor_fn(step_offset + i)
         batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
         labels = batch.pop("labels")
 

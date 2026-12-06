@@ -42,18 +42,12 @@ def elastic_total(method, epochs, steps=STEPS_PER_EPOCH):
     return total
 
 
-def dod_total(epochs, anchor_every=4, steps=STEPS_PER_EPOCH):
-    width = DODWidth(head_dim=64, kernel_ratio=0.25, seed=42)
+def dod_total(epochs, steps=STEPS_PER_EPOCH):
+    width = DODWidth(head_dim=64, kernel_ratio=0.125, seed=42)
     total = 0.0
-    step = 0
     for _ in range(epochs):
         for _ in range(steps):
-            if step % anchor_every == 0:
-                w = width.head_dim
-            else:
-                w = width.sample()
-            total += 3.0 * dod_macs(w)
-            step += 1
+            total += 3.0 * dod_macs(width.sample())
     return total
 
 
