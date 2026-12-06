@@ -33,10 +33,8 @@ def parse_args():
     p.add_argument("--data-root", default=os.environ.get("CLIP_DOD_DATA_ROOT", "data/flickr30k"))
     p.add_argument("--weights", default=os.environ.get("CLIP_DOD_WEIGHTS", "checkpoints/ViT-B-16.pt"))
     p.add_argument("--init-state", default=None,
-                   help="state_dict checkpoint applied before DOD training; by default "
-                        "auto-detected from outs/nested_init/<dataset>/sorted_state.pt")
-    p.add_argument("--no-init-state", action="store_true",
-                   help="disable the default sorted-nested initialization")
+                   help="state_dict applied before DOD training "
+                        "(default: outs/order_init/<dataset>/sorted_state.pt if present)")
     p.add_argument("--method", choices=["baseline", "dod"], default="baseline")
     p.add_argument("--output-dir", required=True)
     p.add_argument("--epochs", type=int, default=10)
@@ -47,8 +45,6 @@ def parse_args():
     p.add_argument("--warmup-frac", type=float, default=0.05)
     p.add_argument("--kernel-ratio", type=float, default=0.125,
                    help="DOD core ratio; per-head width is uniform in [core, 64]")
-    p.add_argument("--anchor-every", type=int, default=0,
-                   help="force the full-width subnet every K steps (0 = none)")
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--eval-workers", type=int, default=8)
     p.add_argument("--eval-batch-size", type=int, default=256)
@@ -99,8 +95,8 @@ def make_scheduler(optimizer, total_steps: int, warmup_frac: float):
 
 def main():
     args = parse_args()
-    if args.method == "dod" and args.init_state is None and not args.no_init_state:
-        cand = os.path.join("outs", "nested_init",
+    if args.method == "dod" and args.init_state is None:
+        cand = os.path.join("outs", "order_init",
                             os.path.basename(os.path.normpath(args.data_root)),
                             "sorted_state.pt")
         if os.path.isfile(cand):
@@ -201,8 +197,7 @@ def main():
         model, args.method,
         data=os.path.basename(os.path.normpath(args.data_root)),
         batch_size=args.batch_size, lr=args.lr,
-        anchor_every=args.anchor_every, seed=args.seed,
-        init_state=args.init_state,
+        seed=args.seed, init_state=args.init_state,
     )
     write_meta(os.path.join(args.output_dir, "dod_config.json"), meta)
     print(f"[meta] {json.dumps(meta)}")
@@ -220,10 +215,6 @@ def main():
         t0 = time.time()
         optimizer.zero_grad(set_to_none=True)
         for micro, (images, captions) in enumerate(train_loader):
-            is_anchor = args.method == "dod" and args.anchor_every > 0 and (
-                global_step % args.anchor_every == 0)
-            if args.method == "dod":
-                model.dod_width.force_full = is_anchor
             images = images.to(args.device, non_blocking=True)
             tokens = tokenizer(list(captions)).to(args.device)
             image_f, text_f, logit_scale = model(images, tokens)
@@ -247,7 +238,7 @@ def main():
             if global_step % args.log_every == 0:
                 logger.log(
                     event="step", epoch=epoch, step=global_step, loss=loss.item() * args.grad_accum,
-                    lr=scheduler.get_last_lr()[0], width=width, anchor=bool(is_anchor),
+                    lr=scheduler.get_last_lr()[0], width=width,
                     grad_norm=float(grad_norm), logit_scale=float(logit_scale),
                 )
             global_step += 1

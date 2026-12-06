@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Nested-prefix dimension ordering for pretrained OpenCLIP ViT-B/16.
 
-Order-only stage (same idea as roberta-dod's nested_init order_only):
+Order-only stage (same idea as roberta-dod's order_init order_only):
   * QK pair: per-head channels sorted by var(q) + var(k)
   * VO pair: per-head channels sorted by var(context = A V)
   * MLP:     hidden units sorted by post-GELU activation variance
@@ -64,7 +64,7 @@ def main():
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--device", default="cuda")
-    p.add_argument("--output", default="outs/nested_init/flickr30k/sorted_state.pt")
+    p.add_argument("--output", default="outs/order_init/flickr30k/sorted_state.pt")
     p.add_argument("--max-images", type=int, default=None,
                    help="alias for --num-images (kept for readability)")
     args = p.parse_args()

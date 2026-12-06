@@ -35,7 +35,6 @@ class DODWidth:
         self.seed = int(seed)
         self.fixed_width = None if fixed_width is None else int(fixed_width)
         self.head_width = self.head_dim if self.fixed_width is None else self.fixed_width
-        self.force_full = False  # use the full-width subnet on this step
 
         self._schedule: list | None = None
         self._schedule_idx = 0
@@ -87,7 +86,7 @@ class DODWidth:
     def prepare_forward(self, training: bool) -> int:
         if self.fixed_width is not None:
             self.head_width = self.fixed_width
-        elif training and not self.force_full:
+        elif training:
             self.sample()
         else:
             self.head_width = self.head_dim

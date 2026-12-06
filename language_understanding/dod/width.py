@@ -46,7 +46,6 @@ class DODWidthState:
         self._schedule = None
         self._schedule_idx = 0
         self._schedule_len = 1 << 17
-        self.force_full = False  # force the full-width subnet on this step
 
         if self.fixed_width is not None:
             self.head_width = self.fixed_width
@@ -94,9 +93,6 @@ class DODWidthState:
         """Called once per forward: pick the width used by every layer."""
         if self.fixed_width is not None:
             self.head_width = self.fixed_width
-        elif training and self.force_full:
-            self.head_width = self.head_dim
-            self.heads_keep = self.num_heads
         elif training:
             self.sample()
         else:

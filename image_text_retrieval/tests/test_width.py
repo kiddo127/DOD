@@ -15,8 +15,6 @@ def main():
     assert width.prepare_forward(training=False) == 32
     width.set_fixed_width(None)
     assert width.prepare_forward(training=False) == 64
-    width.force_full = True
-    assert width.prepare_forward(training=True) == 64
 
     width.set_fixed_width(64)
     vis = TowerWidth(width, 12)

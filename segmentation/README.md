@@ -31,11 +31,9 @@ The five elastic methods rescale attention to the active head dim
 (`attn_scale='rescale'`), matching the reference ports. In `SubnetConfig`,
 `attn_scale` selects the convention.
 
-> Implementation note: by default the dimensions are re-ordered once (order-only)
-> by activation variance before training (`elastic/dod_init.py`, built with
-> `tools/build_dod_init.py` into `pretrain/dod_sort_init.pth`) and loaded via
-> `load_from` in every method config. This is an implementation detail, not part
-> of DOD; disable by clearing `load_from`.
+> Order init: runs start from an order-only (variance-sorted) dimension
+> ordering built once with `tools/build_order_init.py`
+> (`pretrain/order_init.pth`, loaded via `load_from` in every method config).
 
 ## Compute-matched training volume (FLOP-matched)
 
@@ -53,7 +51,7 @@ OFA 36k, MatFormer 82.5k, FjORD 112k**. These are the `max_iters` in
 ## Setup
 
 ```bash
-export ADE20K_ROOT=/path/to/ADEChallengeData2016     # images/ + annotations/
+export ADE20K_ROOT=/path/to/ADEChallengeData2016 # images/ + annotations/
 export SWIN_PRETRAIN=pretrain/swin_tiny_patch4_window7_224.pth
 # IN-1k Swin-T from timm -> mmseg 1.x naming
 python tools/convert_timm_swin.py swin_tiny_patch4_window7_224.safetensors "$SWIN_PRETRAIN"
@@ -73,7 +71,7 @@ python tools/train_elastic.py configs/elastic/dod.py --work-dir work_dirs/dod
 
 # sweep every subnet: mIoU / params / MACs -> eval_subnets.json
 python tools/eval_elastic.py configs/elastic/dod.py work_dirs/dod/best_mIoU.pth \
-    --work-dir work_dirs/dod
+ --work-dir work_dirs/dod
 
 # recompute FLOP-matched iteration counts
 python tools/profile_elastic.py
@@ -83,8 +81,8 @@ By default the method configs load the order-only sorted init via `load_from`.
 Build it once:
 
 ```bash
-python tools/build_dod_init.py --config configs/elastic/dod.py \
-    --out pretrain/dod_sort_init.pth --crops 96 --heldout 16
+python tools/build_order_init.py --config configs/elastic/dod.py \
+ --out pretrain/order_init.pth --crops 96 --heldout 16
 python tools/train_elastic.py configs/elastic/dod.py --work-dir work_dirs/dod
 ```
 
@@ -95,16 +93,16 @@ probe widths (discrete-width methods).
 ## Layout
 
 ```
-configs/swin_tiny_upernet_ade20k_512x512.py   baseline dataset/model/runner
+configs/swin_tiny_upernet_ade20k_512x512.py baseline dataset/model/runner
 configs/elastic/{baseline,dod,snn,usnet,ofa,matformer,fjord}.py
-elastic/context.py, subnets.py                width context + per-method sampling
-elastic/swin.py, decoder.py                   in-place elastic forwards
-elastic/loops.py, losses.py                   elastic train step + distillation
-elastic/profile.py                            active params + FLOP compute matching
-elastic/dod_init.py                           order-only variance-sorted prefix init
+elastic/context.py, subnets.py width context + per-method sampling
+elastic/swin.py, decoder.py in-place elastic forwards
+elastic/loops.py, losses.py elastic train step + distillation
+elastic/profile.py active params + FLOP compute matching
+elastic/order_init.py order-only variance-sorted prefix init
 tools/{train,train_elastic,test,eval_elastic,profile_elastic}.py
-tools/{convert_timm_swin,build_dod_init,fast_loss,resume_utils}.py
-elastic/smoke_test.py                         equivalence / shapes / grads / ckpt checks
+tools/{convert_timm_swin,build_order_init,fast_loss,resume_utils}.py
+elastic/smoke_test.py equivalence / shapes / grads / ckpt checks
 ```
 
 ## Environment

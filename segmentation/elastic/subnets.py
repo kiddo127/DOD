@@ -140,7 +140,7 @@ def dod_subnet(ecfg, w):
 
 
 def dod_config(ecfg, it):
-    """Uniform integer width in [core, head_dim]; no full-width anchors."""
+    """Uniform integer width in [core, head_dim]."""
     seed = int(ecfg.get("seed", 0))
     rng = random.Random((seed * 1000003 + it * 17) & 0x7FFFFFFF)
     head_dim = int(ecfg.get("head_dim", 32))
