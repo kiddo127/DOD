@@ -1,16 +1,8 @@
 # Dimension-Ordered Dropout: Shaping Knowledge Density for Scalable Vision Transformers
 
-DOD trains a single model while, at every step, sampling a per-head truncation
-point uniformly over the dimension prefixes and keeping the first *d'*
-dimensions (a small set of core dimensions is always retained). This induces a
-long-tailed knowledge-density profile along parameter dimensions, from which a
-spectrum of compact subnetworks is extracted by retaining leading dimensions
-(Dimension-Ordered Pruning, DOP) — with **no fine-tuning**. Attention keeps the
-full head-dimension scale at every width.
+DOD trains a single model while, at every step, sampling a per-head truncation point uniformly over the dimension prefixes and keeping the first *d'* dimensions (a small set of core dimensions is always retained). This induces a long-tailed knowledge-density profile along parameter dimensions, from which a spectrum of compact subnetworks is extracted by retaining leading dimensions (Dimension-Ordered Pruning, DOP) — with **no fine-tuning**.
 
-This repository applies DOD to four downstream settings and compares it with
-five elastic-width training methods — SNN, US-Net, OFA, MatFormer and FjORD —
-each in its final configuration and FLOP-matched to full-width training.
+This repository applies DOD to four settings and compares it with five elastic-width training methods — SNN, US-Net, OFA, MatFormer and FjORD — each in its final configuration and FLOP-matched to full-width training.
 
 | domain | task | backbone / benchmark |
 | --- | --- | --- |
@@ -19,9 +11,4 @@ each in its final configuration and FLOP-matched to full-width training.
 | [language_understanding](language_understanding/) | text classification / regression | RoBERTa-base, GLUE |
 | [segmentation](segmentation/) | semantic segmentation | Swin-T + UPerNet, ADE20K |
 
-Each folder has its own `README.md` with setup, training / evaluation commands
-and implementation details, plus a `requirements.txt`.
 
-Optional implementation detail (not part of DOD): the pretrained dimensions can
-be re-ordered once by activation statistics before training; this is
-function-preserving at full width and is disabled by default.
