@@ -1,7 +1,4 @@
-# DOD: Dimension-Ordered Dropout for Scalable Models
-
-Official code for **Dimension-Ordered Dropout: Shaping Knowledge Density for
-Scalable Vision Transformers** (Longhua Li, Jiaxuan Cao, Lei Qi, Xin Geng, Qi Tian).
+# Dimension-Ordered Dropout: Shaping Knowledge Density for Scalable Vision Transformers
 
 DOD trains a single model while, at every step, sampling a per-head truncation
 point uniformly over the dimension prefixes and keeping the first *d'*
