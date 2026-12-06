@@ -33,8 +33,10 @@ def parse_args():
     p.add_argument("--data-root", default=os.environ.get("CLIP_DOD_DATA_ROOT", "data/flickr30k"))
     p.add_argument("--weights", default=os.environ.get("CLIP_DOD_WEIGHTS", "checkpoints/ViT-B-16.pt"))
     p.add_argument("--init-state", default=None,
-                   help="optional state_dict checkpoint applied before DOD training "
-                        "(e.g. a nested-prefix reordered model)")
+                   help="state_dict checkpoint applied before DOD training; by default "
+                        "auto-detected from outs/nested_init/<dataset>/sorted_state.pt")
+    p.add_argument("--no-init-state", action="store_true",
+                   help="disable the default sorted-nested initialization")
     p.add_argument("--method", choices=["baseline", "dod"], default="baseline")
     p.add_argument("--output-dir", required=True)
     p.add_argument("--epochs", type=int, default=10)
@@ -43,10 +45,10 @@ def parse_args():
     p.add_argument("--lr", type=float, default=1e-5)
     p.add_argument("--wd", type=float, default=0.01)
     p.add_argument("--warmup-frac", type=float, default=0.05)
-    p.add_argument("--kernel-ratio", type=float, default=0.25,
-                   help="DOD core fraction; per-head width is uniform in [core, 64]")
-    p.add_argument("--anchor-every", type=int, default=4,
-                   help="force the full-width subnet every K steps (0 = never)")
+    p.add_argument("--kernel-ratio", type=float, default=0.125,
+                   help="DOD core ratio; per-head width is uniform in [core, 64]")
+    p.add_argument("--anchor-every", type=int, default=0,
+                   help="force the full-width subnet every K steps (0 = none)")
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--eval-workers", type=int, default=8)
     p.add_argument("--eval-batch-size", type=int, default=256)
@@ -58,7 +60,7 @@ def parse_args():
     p.add_argument("--limit-val", type=int, default=None)
     p.add_argument("--log-every", type=int, default=23)
     p.add_argument("--zero-shot-first", action="store_true")
-    p.add_argument("--sweep-widths", default="16,24,32,40,48,56,64")
+    p.add_argument("--sweep-widths", default="8,16,24,32,40,48,56,64")
     args = p.parse_args()
     return args
 
@@ -97,6 +99,13 @@ def make_scheduler(optimizer, total_steps: int, warmup_frac: float):
 
 def main():
     args = parse_args()
+    if args.method == "dod" and args.init_state is None and not args.no_init_state:
+        cand = os.path.join("outs", "nested_init",
+                            os.path.basename(os.path.normpath(args.data_root)),
+                            "sorted_state.pt")
+        if os.path.isfile(cand):
+            args.init_state = cand
+            print(f"[init-state] auto-detected sorted init: {cand}")
     setup_offline()
     seed_all(args.seed)
     os.makedirs(args.output_dir, exist_ok=True)
@@ -211,7 +220,8 @@ def main():
         t0 = time.time()
         optimizer.zero_grad(set_to_none=True)
         for micro, (images, captions) in enumerate(train_loader):
-            is_anchor = args.method == "dod" and (global_step % args.anchor_every == 0)
+            is_anchor = args.method == "dod" and args.anchor_every > 0 and (
+                global_step % args.anchor_every == 0)
             if args.method == "dod":
                 model.dod_width.force_full = is_anchor
             images = images.to(args.device, non_blocking=True)

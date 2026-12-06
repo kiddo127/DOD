@@ -31,10 +31,11 @@ The five elastic methods rescale attention to the active head dim
 (`attn_scale='rescale'`), matching the reference ports. In `SubnetConfig`,
 `attn_scale` selects the convention.
 
-> Implementation note: dimensions can optionally be re-ordered once by
-> activation variance before training (`elastic/dod_init.py`, built with
-> `tools/build_dod_init.py`) and loaded via `load_from`; this is an
-> implementation detail, not part of DOD, and is off by default.
+> Implementation note: by default the dimensions are re-ordered once (order-only)
+> by activation variance before training (`elastic/dod_init.py`, built with
+> `tools/build_dod_init.py` into `pretrain/dod_sort_init.pth`) and loaded via
+> `load_from` in every method config. This is an implementation detail, not part
+> of DOD; disable by clearing `load_from`.
 
 ## Compute-matched training volume (FLOP-matched)
 
@@ -78,14 +79,13 @@ python tools/eval_elastic.py configs/elastic/dod.py work_dirs/dod/best_mIoU.pth 
 python tools/profile_elastic.py
 ```
 
-To start from the sorted initialization (optional), build it once and pass
-`load_from` on the command line:
+By default the method configs load the order-only sorted init via `load_from`.
+Build it once:
 
 ```bash
 python tools/build_dod_init.py --config configs/elastic/dod.py \
     --out pretrain/dod_sort_init.pth --crops 96 --heldout 16
-python tools/train_elastic.py configs/elastic/dod.py --work-dir work_dirs/dod \
-    --cfg-options load_from=pretrain/dod_sort_init.pth
+python tools/train_elastic.py configs/elastic/dod.py --work-dir work_dirs/dod
 ```
 
 The elastic checkpoint also loads into the plain `tools/test.py` at full width,
@@ -101,7 +101,7 @@ elastic/context.py, subnets.py                width context + per-method samplin
 elastic/swin.py, decoder.py                   in-place elastic forwards
 elastic/loops.py, losses.py                   elastic train step + distillation
 elastic/profile.py                            active params + FLOP compute matching
-elastic/dod_init.py                           optional variance-sorted prefix init
+elastic/dod_init.py                           order-only variance-sorted prefix init
 tools/{train,train_elastic,test,eval_elastic,profile_elastic}.py
 tools/{convert_timm_swin,build_dod_init,fast_loss,resume_utils}.py
 elastic/smoke_test.py                         equivalence / shapes / grads / ckpt checks

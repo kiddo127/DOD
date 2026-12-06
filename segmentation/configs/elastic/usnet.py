@@ -25,3 +25,6 @@ elastic = dict(
     aux_weight=0.4,
 )
 
+
+# order-only variance-sorted prefix init (build with tools/build_dod_init.py)
+load_from = "pretrain/dod_sort_init.pth"

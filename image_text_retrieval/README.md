@@ -20,22 +20,25 @@ keeps the exact `state_dict` layout of a plain OpenCLIP model.
 sampled uniformly from `{core, …, head_dim}`, and every head keeps the first
 `width` channels of its Q/K/V (and the matching columns of the output
 projection). `kernel_ratio` is the *core ratio* `r = core/head_dim`; with
-`kernel_ratio=0.25` this gives `width ∈ [16, 64]`. The FFN hidden width follows
+`kernel_ratio=0.125` this gives `width ∈ [8, 64]`. The FFN hidden width follows
 the same retention ratio (`4·heads·width`), one width is shared by the vision
 and text towers, and the attention keeps the **full `head_dim**-0.5` scale**
-unchanged at every width. Every `--anchor-every` steps a full-width subnet is
-used for stability. Compact subnetworks are obtained by retaining leading
+unchanged at every width. No full-width anchor is used by default
+(`--anchor-every 0`). Compact subnetworks are obtained by retaining leading
 dimensions (Dimension-Ordered Pruning, DOP) — no fine-tuning. Full-width
-forward is bit-identical to plain CLIP.
+forward is bit-identical to plain CLIP. The reference runs train for 30
+full-width-equivalent (FWE) epochs on COCO-2014 (DOD per-step cost ≈0.565×
+→ 53 epochs).
 
 The five elastic methods (in contrast) also make the residual stream elastic
 and recompute the attention scale from the **active** head dim (`hd**-0.5`).
 See `clipdod/elastic/`.
 
-> Implementation note: the pretrained dimensions can optionally be re-ordered
-> once by activation variance before training (`scripts/sort_clip_dims.py`,
-> loaded with `--init-state`); this is an order-only, function-preserving
-> detail, not part of DOD.
+> Implementation note: by default the pretrained dimensions are re-ordered once
+> by activation variance before training (`scripts/sort_clip_dims.py`;
+> auto-loaded from `outs/nested_init/<dataset>/sorted_state.pt`). This is an
+> order-only, function-preserving detail, not part of DOD. Disable with
+> `--no-init-state`.
 
 ## Compute-matched training volume
 
@@ -73,18 +76,17 @@ each). COCO-2014 (Yerevann Karpathy metadata + COCO-2017 image shards): train
 ```bash
 export PYTHONPATH=.
 
-# ordered init
+# ordered init (default; auto-loaded by train as outs/nested_init/<dataset>/sorted_state.pt)
 python scripts/sort_clip_dims.py --num-images 512 \
-    --output outs/nested_init/flickr30k/sorted_state.pt
+    --output outs/nested_init/coco2014/sorted_state.pt
 
-# baseline / DOD
+# baseline / DOD (DOD defaults: kernel_ratio=0.125, no anchor, sorted init auto)
 python -m clipdod.train --method baseline --output-dir outs/baseline
-python -m clipdod.train --method dod --kernel-ratio 0.25 --anchor-every 4 \
-    --init-state outs/nested_init/flickr30k/sorted_state.pt --output-dir outs/dod
+python -m clipdod.train --method dod --epochs 53 --output-dir outs/dod
 
 # one of the five elastic methods
 python -m clipdod.elastic.train --method snn \
-    --init-state outs/nested_init/flickr30k/sorted_state.pt --output-dir outs/snn
+    --init-state outs/nested_init/coco2014/sorted_state.pt --output-dir outs/snn
 
 # truncated-width (DOP) / subnet sweep (writes JSON + CSV)
 python -m clipdod.evaluate --method dod --checkpoint outs/dod/best.pt \
