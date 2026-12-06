@@ -1,4 +1,4 @@
-# Dimension-Ordered Dropout: Scalable Vision Transformers
+# Elastic-width image classification (DeiT on ImageNet)
 
 This repository contains the training and evaluation code for **Dimension-Ordered Dropout (DOD)** and five elastic-width training baselines (SNN, US-Net, OFA, MatFormer, Fjord) on ImageNet-1k.
 
