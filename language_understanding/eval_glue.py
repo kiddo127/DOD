@@ -32,7 +32,7 @@ def parse_args():
     p.add_argument("--task", required=True, choices=list(TASKS))
     p.add_argument("--widths", default="64,56,48,40,32,24,16",
                    help="DOD: comma-separated per-head widths (full=64)")
-    p.add_argument("--kernel-ratio", type=float, default=None)
+    p.add_argument("--core-ratio", type=float, default=None)
     p.add_argument("--attn-impl", choices=["eager", "sdpa"], default=None)
     p.add_argument("--posthoc-dod", action="store_true",
                    help="treat a plain baseline checkpoint as a DOD model post-hoc")
@@ -109,7 +109,7 @@ def main():
     attn_impl = args.attn_impl or meta.get("attn_impl") or "eager"
     model, _ = load_dod_checkpoint(
         args.checkpoint, spec.num_labels,
-        kernel_ratio=args.kernel_ratio, attn_impl=attn_impl, fixed_width=None,
+        core_ratio=args.core_ratio, attn_impl=attn_impl, fixed_width=None,
     )
     model.to(device)
 
@@ -129,7 +129,7 @@ def main():
         "task": args.task,
         "method": method,
         "posthoc_dod": args.posthoc_dod,
-        "kernel_ratio": meta.get("kernel_ratio"),
+        "core_ratio": meta.get("core_ratio"),
     })
 
 

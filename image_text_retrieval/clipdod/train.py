@@ -43,7 +43,7 @@ def parse_args():
     p.add_argument("--lr", type=float, default=1e-5)
     p.add_argument("--wd", type=float, default=0.01)
     p.add_argument("--warmup-frac", type=float, default=0.05)
-    p.add_argument("--kernel-ratio", type=float, default=0.125,
+    p.add_argument("--core-ratio", type=float, default=0.125,
                    help="DOD core ratio; per-head width is uniform in [core, 64]")
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--eval-workers", type=int, default=8)
@@ -121,7 +121,7 @@ def main():
         args.method,
         args.weights,
         device=args.device,
-        kernel_ratio=args.kernel_ratio,
+        core_ratio=args.core_ratio,
         seed=args.seed,
     )
     if args.init_state:
@@ -293,7 +293,7 @@ def main():
     if args.method == "baseline":
         from .model import patch_model
 
-        patch_model(model, kernel_ratio=args.kernel_ratio, seed=args.seed)
+        patch_model(model, core_ratio=args.core_ratio, seed=args.seed)
         model = model.to(args.device)
 
     widths = [int(x) for x in args.sweep_widths.split(",") if x.strip()]

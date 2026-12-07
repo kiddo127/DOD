@@ -35,7 +35,7 @@ def _patch_blocks(blocks, tower: TowerWidth) -> None:
 
 def patch_model(
     model,
-    kernel_ratio: float = 0.25,
+    core_ratio: float = 0.25,
     fixed_width: int | None = None,
     seed: int = 42,
 ):
@@ -47,7 +47,7 @@ def patch_model(
 
     dod_width = DODWidth(
         head_dim=head_dim,
-        kernel_ratio=kernel_ratio,
+        core_ratio=core_ratio,
         fixed_width=fixed_width,
         seed=seed,
     )
@@ -66,14 +66,14 @@ def build_model(
     method: str,
     weights_path: str,
     device: str | torch.device = "cuda",
-    kernel_ratio: float = 0.25,
+    core_ratio: float = 0.25,
     fixed_width: int | None = None,
     seed: int = 42,
 ):
     model = load_openai_clip(weights_path, device="cpu")
     if method == "dod":
         patch_model(
-            model, kernel_ratio=kernel_ratio, fixed_width=fixed_width, seed=seed,
+            model, core_ratio=core_ratio, fixed_width=fixed_width, seed=seed,
         )
     elif method != "baseline":
         raise ValueError(f"unknown method {method}")
@@ -91,7 +91,7 @@ def checkpoint_meta(model, method: str, **extra) -> dict:
     state = getattr(model, "dod_width", None)
     meta = {
         "method": method,
-        "kernel_ratio": getattr(state, "kernel_ratio", None),
+        "core_ratio": getattr(state, "core_ratio", None),
         "head_dim": getattr(state, "head_dim", None),
         "core_width": state.core_width() if state is not None else None,
         "full_width": getattr(state, "head_dim", None),

@@ -200,7 +200,7 @@ def test_dod(device):
     from elastic.context import width_of
     from elastic.subnets import dod_config, dod_subnet
 
-    ecfg = dict(method='dod', kernel_ratio=0.125, head_dim=32,
+    ecfg = dict(method='dod', core_ratio=0.125, head_dim=32,
                 dod_decoder=True, seed=42)
     model = _build(device)
     apply_elastic(model)
@@ -278,7 +278,7 @@ def test_decoder_nesting(device):
     from elastic.subnets import dod_subnet, matformer_configs, ofa_configs
     from elastic.order_init import InitConfig, SwinOrderInit
 
-    ecfg = dict(method='dod', kernel_ratio=0.125, head_dim=32,
+    ecfg = dict(method='dod', core_ratio=0.125, head_dim=32,
                 dod_decoder=True, seed=42)
     sc = dod_subnet(ecfg, 4)
     _check('dod decoder follows width ratio',

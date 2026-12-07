@@ -43,7 +43,7 @@ def elastic_total(method, epochs, steps=STEPS_PER_EPOCH):
 
 
 def dod_total(epochs, steps=STEPS_PER_EPOCH):
-    width = DODWidth(head_dim=64, kernel_ratio=0.125, seed=42)
+    width = DODWidth(head_dim=64, core_ratio=0.125, seed=42)
     total = 0.0
     for _ in range(epochs):
         for _ in range(steps):

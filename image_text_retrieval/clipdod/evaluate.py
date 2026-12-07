@@ -24,7 +24,7 @@ def parse_args():
     p.add_argument("--widths", default="64")
     p.add_argument("--posthoc-dod", action="store_true",
                    help="patch a baseline checkpoint with DOD slicing before sweeping")
-    p.add_argument("--kernel-ratio", type=float, default=0.25)
+    p.add_argument("--core-ratio", type=float, default=0.25)
     p.add_argument("--batch-size", type=int, default=256)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--seed", type=int, default=42)
@@ -48,14 +48,14 @@ def main():
     image_root = os.path.join(args.data_root, "images")
 
     model = build_model(
-        args.method, args.weights, device=args.device, kernel_ratio=args.kernel_ratio, seed=args.seed
+        args.method, args.weights, device=args.device, core_ratio=args.core_ratio, seed=args.seed
     )
     if args.checkpoint:
         ckpt = torch.load(args.checkpoint, map_location="cpu")
         state = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
         load_model_state(model, state)
     if args.posthoc_dod and args.method == "baseline":
-        model = patch_model(model, kernel_ratio=args.kernel_ratio, seed=args.seed).to(args.device)
+        model = patch_model(model, core_ratio=args.core_ratio, seed=args.seed).to(args.device)
 
     image_loader, text_loader = build_eval_loaders(
         items, image_root, batch_size=args.batch_size, workers=args.workers

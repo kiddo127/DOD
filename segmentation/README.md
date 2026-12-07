@@ -17,7 +17,7 @@
 | FjORD | 1 random `p` | one mult everywhere, ceil | (1−λ)CE + λKL(T=4) |
 
 **DOD (our method).** At each step a per-head truncation point `w` is sampled
-uniformly from `{core, …, head_dim}` with `core = head_dim·kernel_ratio = 4`
+uniformly from `{core, …, head_dim}` with `core = head_dim·core_ratio = 4`
 (`head_dim=32`), and every head keeps the first `w` channels of its Q/K/V (and
 the matching output-projection columns). The FFN hidden width (`4·H·w`) and the
 UPerNet decoder channels (`w/head_dim` multiplier) follow the same retention

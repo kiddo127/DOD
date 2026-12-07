@@ -42,7 +42,7 @@ def check(name, ok, detail=""):
 
 # --------------------------------------------------------------------------- #
 def test_full_width_matches_hf(device):
-    dod = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0).to(device).eval()
+    dod = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0).to(device).eval()
     plain = build_plain_model("roberta-base", 2).to(device).eval()
     plain.load_state_dict(dod.state_dict(), strict=True)
 
@@ -104,7 +104,7 @@ def manual_reference_forward(model, batch, width):
 
 
 def test_fixed_width_reference(device):
-    model = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0).to(device).eval()
+    model = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0).to(device).eval()
     batch = rand_batch(device=device)
     for width in (64, 48, 32, 16):
         model.dod_state.fixed_width = width
@@ -118,7 +118,7 @@ def test_fixed_width_reference(device):
 # --------------------------------------------------------------------------- #
 def test_grad_sparsity(device):
     width = 48
-    model = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0,
+    model = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0,
                             fixed_width=width).to(device).eval()
     batch = rand_batch(device=device)
     labels = torch.tensor([0, 1, 0], device=device)
@@ -153,7 +153,7 @@ def test_grad_sparsity(device):
 
 def test_adamw_decay(device):
     width = 48
-    model = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0,
+    model = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0,
                             fixed_width=width).to(device).eval()
     batch = rand_batch(device=device)
     labels = torch.tensor([0, 1, 0], device=device)
@@ -174,7 +174,7 @@ def test_adamw_decay(device):
 
 # --------------------------------------------------------------------------- #
 def test_sdpa_vs_eager(device):
-    model = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0,
+    model = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0,
                             fixed_width=40).to(device).eval()
     batch = rand_batch(device=device)
     with torch.no_grad():
@@ -188,8 +188,8 @@ def test_sdpa_vs_eager(device):
 
 def test_hub_layout(device):
     """The pre-permuted 'hub' layout must be function-equivalent to head-major."""
-    ref = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0).to(device).eval()
-    hub = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0, layout="hub").to(device).eval()
+    ref = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0).to(device).eval()
+    hub = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0, layout="hub").to(device).eval()
     hub.load_state_dict(permute_state_dict(ref.state_dict(), ref.config), strict=True)
 
     batch = rand_batch(device=device)
@@ -205,7 +205,7 @@ def test_hub_layout(device):
 
 def test_hub_grad_sparsity(device):
     width = 48
-    model = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0,
+    model = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0,
                             fixed_width=width, layout="hub").to(device).eval()
     batch = rand_batch(device=device)
     loss = F.cross_entropy(model(**batch).logits, torch.tensor([0, 1, 0], device=device))
@@ -225,10 +225,10 @@ def test_hub_grad_sparsity(device):
 def test_checkpoint_roundtrip(device):
     import tempfile
 
-    model = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0, layout="hub").to(device).eval()
+    model = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0, layout="hub").to(device).eval()
     batch = rand_batch(device=device)
     with tempfile.TemporaryDirectory() as tmp:
-        save_checkpoint(model, tmp, "roberta-base", "dod", kernel_ratio=0.25)
+        save_checkpoint(model, tmp, "roberta-base", "dod", core_ratio=0.25)
         with torch.no_grad():
             ref = model(**batch).logits
         reloaded, _ = load_dod_checkpoint(tmp, 2, layout="hub")
@@ -257,7 +257,7 @@ def test_dynamic_padding(device):
     fixed = PadCollator(tokenizer_pad, 16)(feats)
     dyn = PadCollator(tokenizer_pad, None)(feats)
 
-    model = build_dod_model("roberta-base", 2, kernel_ratio=0.25, seed=0,
+    model = build_dod_model("roberta-base", 2, core_ratio=0.25, seed=0,
                             fixed_width=48).to(device).eval()
     with torch.no_grad():
         out_fixed = model(input_ids=fixed["input_ids"].to(device),

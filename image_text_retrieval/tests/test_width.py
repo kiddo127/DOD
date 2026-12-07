@@ -4,7 +4,7 @@ from clipdod.width import DODWidth, TowerWidth
 
 
 def main():
-    width = DODWidth(head_dim=64, kernel_ratio=0.25, seed=0)
+    width = DODWidth(head_dim=64, core_ratio=0.25, seed=0)
     assert width.core_width() == 16 and width.leaf_len() == 48
     samples = [width.sample() for _ in range(20000)]
     assert min(samples) >= 16 and max(samples) <= 64
@@ -23,7 +23,7 @@ def main():
     width.set_fixed_width(32)
     assert vis.ffn_point == 32 * 12 * 4 and txt.ffn_point == 32 * 8 * 4
 
-    small = DODWidth(head_dim=4, kernel_ratio=0.5, fixed_width=2)
+    small = DODWidth(head_dim=4, core_ratio=0.5, fixed_width=2)
     tw = TowerWidth(small, 2)
     idx = tw.attn_index(torch.device("cpu")).tolist()
     assert idx == [0, 1, 4, 5], idx

@@ -16,7 +16,7 @@ def main():
     img = torch.randn(1, 3, 224, 224)
     txt = torch.randint(0, 49408, (1, 77))
     keys_plain = set(plain.state_dict())
-    patched = patch_model(plain, kernel_ratio=0.25)
+    patched = patch_model(plain, core_ratio=0.25)
     assert keys_plain == set(patched.state_dict())
     patched.eval()
     with torch.no_grad():

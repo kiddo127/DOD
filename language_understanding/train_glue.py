@@ -31,7 +31,7 @@ def parse_args():
     p.add_argument("--task", required=True, choices=list(TASKS))
     p.add_argument("--method", choices=["baseline", "dod", *ELASTIC_METHODS], default="dod")
     p.add_argument("--model", default="roberta-base")
-    p.add_argument("--kernel-ratio", type=float, default=0.125,
+    p.add_argument("--core-ratio", type=float, default=0.125,
                    help="DOD core ratio: per-head width is uniform in [round(head_dim*r), head_dim]")
     p.add_argument("--epochs", type=int, default=10)
     p.add_argument("--lr", type=float, default=1e-5)
@@ -101,7 +101,7 @@ def main():
         model = build_dod_model(
             args.model,
             num_labels=spec.num_labels,
-            kernel_ratio=args.kernel_ratio,
+            core_ratio=args.core_ratio,
             attn_impl=args.attn_impl,
             seed=args.seed,
             layout=args.layout,
@@ -124,7 +124,7 @@ def main():
         missing = [k for k in missing if not k.startswith("classifier.")]
         if missing or unexpected:
             raise RuntimeError(f"init checkpoint mismatch: missing={missing} unexpected={unexpected}")
-        print(f"[{args.method}/{args.task}] nested-prefix init from {init_dir}")
+        print(f"[{args.method}/{args.task}] order init from {init_dir}")
 
     resume_epoch = 0
     if args.resume:
@@ -234,7 +234,7 @@ def main():
         "model": args.model,
         "order_init": init_dir,
         "resume": args.resume,
-        "kernel_ratio": args.kernel_ratio if args.method == "dod" else None,
+        "core_ratio": args.core_ratio if args.method == "dod" else None,
         "elastic_args": elastic_meta or None,
         "pad": args.pad,
         "bf16": args.bf16,

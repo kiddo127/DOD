@@ -19,8 +19,8 @@ keeps the exact `state_dict` layout of a plain OpenCLIP model.
 **DOD (our method).** At each training step a per-head truncation point is
 sampled uniformly from `{core, …, head_dim}`, and every head keeps the first
 `width` channels of its Q/K/V (and the matching columns of the output
-projection). `kernel_ratio` is the *core ratio* `r = core/head_dim`; with
-`kernel_ratio=0.125` this gives `width ∈ [8, 64]`. The FFN hidden width follows
+projection). `core_ratio` is the *core ratio* `r = core/head_dim`; with
+`core_ratio=0.125` this gives `width ∈ [8, 64]`. The FFN hidden width follows
 the same retention ratio (`4·heads·width`), one width is shared by the vision
 and text towers, and the attention keeps the **full `head_dim**-0.5` scale**
 unchanged at every width. Compact subnetworks are obtained by retaining leading
@@ -77,7 +77,7 @@ export PYTHONPATH=.
 python scripts/sort_clip_dims.py --num-images 512 \
  --output outs/order_init/coco2014/sorted_state.pt
 
-# baseline / DOD (DOD defaults: kernel_ratio=0.125, sorted init auto)
+# baseline / DOD (DOD defaults: core_ratio=0.125, sorted init auto)
 python -m clipdod.train --method baseline --output-dir outs/baseline
 python -m clipdod.train --method dod --epochs 53 --output-dir outs/dod
 

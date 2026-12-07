@@ -1,5 +1,5 @@
 # DOD (Dimension-Ordered Dropout): sample the integer per-head width w uniformly in
-# [core, head_dim] (core = head_dim*kernel_ratio = 4/32), couple the FFN hidden
+# [core, head_dim] (core = head_dim*core_ratio = 4/32), couple the FFN hidden
 # width (4*H*w) and the UPerNet decoder channels to w/head_dim, and keep the
 # ORIGINAL head_dim**-0.5 attention scale.  FLOP-matched to the baseline.
 _base_ = ['../swin_tiny_upernet_ade20k_512x512.py']
@@ -20,7 +20,7 @@ default_hooks = dict(
 
 elastic = dict(
     method='dod',
-    kernel_ratio=0.125,
+    core_ratio=0.125,
     head_dim=32,
     attn_scale='orig',
     dod_decoder=True,

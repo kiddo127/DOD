@@ -2,8 +2,8 @@
 
 Dimension-Ordered Dropout (DOD) samples one per-head truncation point uniformly:
 
-    leaf  = max(1, int(head_dim * (1 - kernel_ratio)))
-    core  = head_dim - leaf              # kernel_ratio is the *core* fraction
+    leaf  = max(1, int(head_dim * (1 - core_ratio)))
+    core  = head_dim - leaf              # core_ratio is the *core* fraction
     width = core + U{0, ..., leaf}
 
 One width is sampled per training forward and shared by every layer of both
@@ -24,14 +24,14 @@ class DODWidth:
     def __init__(
         self,
         head_dim: int = 64,
-        kernel_ratio: float = 0.25,
+        core_ratio: float = 0.25,
         fixed_width: int | None = None,
         seed: int = 42,
     ):
-        if not 0.0 < kernel_ratio <= 1.0:
-            raise ValueError(f"kernel_ratio must be in (0, 1], got {kernel_ratio}")
+        if not 0.0 < core_ratio <= 1.0:
+            raise ValueError(f"core_ratio must be in (0, 1], got {core_ratio}")
         self.head_dim = int(head_dim)
-        self.kernel_ratio = float(kernel_ratio)
+        self.core_ratio = float(core_ratio)
         self.seed = int(seed)
         self.fixed_width = None if fixed_width is None else int(fixed_width)
         self.head_width = self.head_dim if self.fixed_width is None else self.fixed_width
@@ -42,7 +42,7 @@ class DODWidth:
 
     # -- range ------------------------------------------------------------ #
     def leaf_len(self) -> int:
-        return max(1, int(self.head_dim * (1.0 - self.kernel_ratio)))
+        return max(1, int(self.head_dim * (1.0 - self.core_ratio)))
 
     def core_width(self) -> int:
         return self.head_dim - self.leaf_len()
@@ -51,7 +51,7 @@ class DODWidth:
         if not (self.core_width() <= width <= self.head_dim):
             raise ValueError(
                 f"width {width} outside trained range "
-                f"[{self.core_width()}, {self.head_dim}] (kernel_ratio={self.kernel_ratio})"
+                f"[{self.core_width()}, {self.head_dim}] (core_ratio={self.core_ratio})"
             )
 
     # -- sampling --------------------------------------------------------- #

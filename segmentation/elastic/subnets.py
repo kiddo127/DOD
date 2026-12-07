@@ -123,9 +123,9 @@ def matformer_configs(scales, rng, ecfg=None):
 # channels follow the same ratio w/head_dim, while attention keeps the
 # original head_dim**-0.5 scale.
 def dod_core_width(ecfg):
-    """Minimum per-head width (kernel_ratio is the *core* fraction)."""
+    """Minimum per-head width (core_ratio is the *core* fraction)."""
     head_dim = int(ecfg.get("head_dim", 32))
-    leaf = max(1, int(head_dim * (1.0 - float(ecfg.get("kernel_ratio", 0.125)))))
+    leaf = max(1, int(head_dim * (1.0 - float(ecfg.get("core_ratio", 0.125)))))
     return head_dim - leaf
 
 

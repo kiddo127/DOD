@@ -89,7 +89,7 @@ def patch_model(model, state: DODWidthState):
 def build_dod_model(
     model_name: str,
     num_labels: int,
-    kernel_ratio: float = 0.25,
+    core_ratio: float = 0.25,
     attn_impl: str = "eager",
     seed: int = 42,
     fixed_width: Optional[int] = None,
@@ -100,7 +100,7 @@ def build_dod_model(
     config = model.config
     head_dim = config.hidden_size // config.num_attention_heads
     state = DODWidthState(
-        kernel_ratio=kernel_ratio,
+        core_ratio=core_ratio,
         head_dim=head_dim,
         num_heads=config.num_attention_heads,
         fixed_width=fixed_width,
@@ -130,7 +130,7 @@ def save_checkpoint(model, out_dir: str, model_name: str, method: str, **meta):
     info = {
         "model_name": model_name,
         "method": method,
-        "kernel_ratio": getattr(state, "kernel_ratio", None),
+        "core_ratio": getattr(state, "core_ratio", None),
         "attn_impl": getattr(state, "attn_impl", None),
         "layout": getattr(state, "layout", None),
         "head_dim": getattr(state, "head_dim", None),
@@ -152,7 +152,7 @@ def checkpoint_meta(ckpt_dir: str) -> dict:
 def load_dod_checkpoint(
     ckpt_dir: str,
     num_labels: int,
-    kernel_ratio: Optional[float] = None,
+    core_ratio: Optional[float] = None,
     attn_impl: Optional[str] = None,
     fixed_width: Optional[int] = None,
     method: str = "dod",
@@ -160,18 +160,18 @@ def load_dod_checkpoint(
 ):
     """Load a checkpoint as a DOD model.
 
-    ``method="dod"`` uses the checkpoint’s own kernel_ratio; ``method="baseline"``
-    still patches the plain checkpoint (post-hoc DOD) with ``kernel_ratio``.
+    ``method="dod"`` uses the checkpoint’s own core_ratio; ``method="baseline"``
+    still patches the plain checkpoint (post-hoc DOD) with ``core_ratio``.
     """
     meta = checkpoint_meta(ckpt_dir)
     model_name = meta.get("model_name", "roberta-base")
-    kr = kernel_ratio if kernel_ratio is not None else (meta.get("kernel_ratio") or 0.25)
+    kr = core_ratio if core_ratio is not None else (meta.get("core_ratio") or 0.25)
     impl = attn_impl or meta.get("attn_impl") or "eager"
     lay = layout or meta.get("layout") or "headmajor"
     model = build_dod_model(
         model_name,
         num_labels=num_labels,
-        kernel_ratio=float(kr),
+        core_ratio=float(kr),
         attn_impl=impl,
         fixed_width=fixed_width,
         layout=lay,

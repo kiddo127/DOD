@@ -11,12 +11,12 @@ At every training step one truncation point is sampled and shared by **all 12
 layers**:
 
 ```
-leaf = max(1, int(head_dim * (1 - kernel_ratio)))
-core = head_dim - leaf # kernel_ratio is the core ratio r = core/head_dim
+leaf = max(1, int(head_dim * (1 - core_ratio)))
+core = head_dim - leaf # core_ratio is the core ratio r = core/head_dim
 width = core + U{0, ..., leaf} # uniform per-head dimension prefix
 ```
 
-with `kernel_ratio=0.125` → `width ∈ [8, 64]`. Slicing per layer:
+with `core_ratio=0.125` → `width ∈ [8, 64]`. Slicing per layer:
 
 | component | sliced dimension |
 | --- | --- |

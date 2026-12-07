@@ -2,12 +2,12 @@
 
 Faithful port of the reference DeiT DOD ``generate_mask``:
 
-    leaf     = max(1, int(head_dim * (1 - kernel_ratio)))
-    core     = head_dim - leaf                     # == kernel_ratio * head_dim
+    leaf     = max(1, int(head_dim * (1 - core_ratio)))
+    core     = head_dim - leaf                     # == core_ratio * head_dim
     sampled  ~ U{0, ..., leaf}
     width    = core + sampled                      # in [core, head_dim]
 
-``kernel_ratio`` therefore is the *core* fraction: the minimum width kept at
+``core_ratio`` therefore is the *core* fraction: the minimum width kept at
 any time.  All layers share one sampled width per forward pass, the FFN hidden
 width is coupled as ``4 * heads * width``, and attention keeps the original
 ``head_dim ** -0.5`` scale.
@@ -19,7 +19,7 @@ import torch
 class DODWidthState:
     def __init__(
         self,
-        kernel_ratio: float,
+        core_ratio: float,
         head_dim: int,
         num_heads: int,
         fixed_width: int | None = None,
@@ -31,7 +31,7 @@ class DODWidthState:
             raise ValueError(f"unknown attn_impl {attn_impl}")
         if layout not in ("headmajor", "hub"):
             raise ValueError(f"unknown layout {layout}")
-        self.kernel_ratio = float(kernel_ratio)
+        self.core_ratio = float(core_ratio)
         self.head_dim = int(head_dim)
         self.num_heads = int(num_heads)
         self.fixed_width = None if fixed_width is None else int(fixed_width)
@@ -57,14 +57,14 @@ class DODWidthState:
         if not (core <= width <= self.head_dim):
             raise ValueError(
                 f"width {width} outside trained range [{core}, {self.head_dim}] "
-                f"(kernel_ratio={self.kernel_ratio})"
+                f"(core_ratio={self.core_ratio})"
             )
 
     def core_width(self) -> int:
         return self.head_dim - self.leaf_len()
 
     def leaf_len(self) -> int:
-        return max(1, int(self.head_dim * (1.0 - self.kernel_ratio)))
+        return max(1, int(self.head_dim * (1.0 - self.core_ratio)))
 
     # ------------------------------------------------------------------ #
     def _build_schedule(self):

@@ -31,7 +31,7 @@ def main():
     torch.manual_seed(0)
     src = nn.MultiheadAttention(16, 4, batch_first=False)
     state = torch.randn(5, 2, 16)
-    width = DODWidth(head_dim=4, kernel_ratio=0.5, fixed_width=2)
+    width = DODWidth(head_dim=4, core_ratio=0.5, fixed_width=2)
     dod = DODMultiheadAttention(src, TowerWidth(width, 4))
     dod.eval()
     mask = torch.triu(torch.full((5, 5), float("-inf")), diagonal=1)

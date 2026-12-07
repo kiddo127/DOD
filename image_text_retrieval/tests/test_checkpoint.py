@@ -13,7 +13,7 @@ def main():
         print("test_checkpoint SKIP (weights missing)")
         return
     torch.manual_seed(0)
-    model = build_model("dod", WEIGHTS, device="cpu", kernel_ratio=0.25)
+    model = build_model("dod", WEIGHTS, device="cpu", core_ratio=0.25)
     model.eval()
     img = torch.randn(1, 3, 224, 224)
     txt = torch.randint(0, 49408, (1, 77))
@@ -26,7 +26,7 @@ def main():
         plain = build_model("baseline", WEIGHTS, device="cpu")
         ckpt = torch.load(path, map_location="cpu")
         load_model_state(plain, ckpt["model"])
-        patched = build_model("dod", WEIGHTS, device="cpu", kernel_ratio=0.25)
+        patched = build_model("dod", WEIGHTS, device="cpu", core_ratio=0.25)
         load_model_state(patched, ckpt["model"])
         patched.eval()
         with torch.no_grad():
